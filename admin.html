@@ -96,7 +96,7 @@ dialog .choix{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;margin-to
   table,tbody{display:block}
   tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:2px 10px;padding:12px 14px;border-top:1px solid var(--trait);align-items:center}
   td{display:block;border:0;padding:0}
-  td.score::after{content:" points";font-weight:500}
+  td.score::after{content:" points (record)";font-weight:500}
   td.score.sans{visibility:hidden}
   td.statutc{text-align:right}
   td.heure{white-space:normal;font-size:15px;color:var(--gris)}
@@ -148,7 +148,7 @@ dialog .choix{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;margin-to
         <button class="bouton clair large" id="exporter" type="button">Exporter en CSV</button>
       </div>
       <table id="table">
-        <thead><tr><th scope="col">Prénom</th><th scope="col">Statut</th><th scope="col">Score</th><th scope="col">Arrivée</th><th scope="col">Ouverture</th><th scope="col"><span aria-hidden="true"></span></th></tr></thead>
+        <thead><tr><th scope="col">Prénom</th><th scope="col">Statut</th><th scope="col">Meilleur score</th><th scope="col">Arrivée</th><th scope="col">Ouverture</th><th scope="col"><span aria-hidden="true"></span></th></tr></thead>
         <tbody id="lignes"></tbody>
       </table>
       <p class="vide" id="vide" hidden></p>
@@ -362,7 +362,7 @@ function cellule(v) {
   return '"' + v.replace(/"/g, '""') + '"';
 }
 function csv(l) {
-  return '\ufeff' + [['Prénom', 'Statut', 'Score', 'Arrivée (Dakar)', 'Ouverture (Dakar)']].concat(l.map(function (x) {
+  return '\ufeff' + [['Prénom', 'Statut', 'Meilleur score', 'Arrivée (Dakar)', 'Ouverture (Dakar)']].concat(l.map(function (x) {
     return [x.prenom, (NOMS[x.statut] || ['', x.statut])[1], x.score, date(x.cree_le, fCsv), date(x.ouvert_le, fCsv)];
   })).map(function (r) { return r.map(cellule).join(';'); }).join('\r\n') + '\r\n';
 }

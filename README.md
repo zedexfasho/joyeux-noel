@@ -55,6 +55,8 @@ Le *Security Advisor* de Supabase peut signaler que des fonctions `security defi
 Une ligne par joueur et par appareil : identifiant aléatoire, prénom, meilleur score de la partie de 45 secondes, statut, heure d'inscription et heure d'ouverture. Ni adresse IP, ni position, ni téléphone, ni traqueur.
 
 - Le statut avance dans l'ordre `inscrit`, `partie_finie`, `cadeau_ouvert`, et ne recule jamais.
+- Le score gardé est le meilleur : une partie moins bonne ne le fait pas baisser.
+- Un joueur supprimé dans l'admin revient dans la liste s'il refait une partie sur le même appareil.
 - Le record du mode « Sans fin » reste sur l'appareil du joueur.
 - Sans réseau, le jeu continue. L'envoi repart tout seul au retour de la connexion, ou à la prochaine visite. L'heure d'ouverture affichée est alors celle de l'envoi.
 

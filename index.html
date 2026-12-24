@@ -467,7 +467,10 @@ var Envoi = (function () {
   }
   window.addEventListener('online', function () { delai = 3000; synchroniser(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) synchroniser(); });
-  return { mode: mode, synchroniser: synchroniser };
+  /* Partie finie : on renvoie toujours le meilleur score, même sans record. Si la ligne a été
+     effacée du carnet, la base répond « joueur inconnu » et le joueur est réinscrit. */
+  function rejouer(j) { j.srvScore = -1; repares[j.id] = false; }
+  return { mode: mode, synchroniser: synchroniser, rejouer: rejouer };
 })();
 
 function choisirJoueur(prenom) {
@@ -479,7 +482,7 @@ function choisirJoueur(prenom) {
 function avancer(statut, score) {          // le statut ne recule jamais
   var j = joueur(); if (!j) return;
   if (RANG[statut] > RANG[j.statut]) j.statut = statut;
-  if (typeof score === 'number') j.score = Math.max(j.score, borne(Math.round(score), 0, 9999));
+  if (typeof score === 'number') { j.score = Math.max(j.score, borne(Math.round(score), 0, 9999)); Envoi.rejouer(j); }
   sauver(); Envoi.synchroniser();
 }
 
