@@ -123,7 +123,9 @@ input:focus{border-color:var(--rouge);outline:3px solid rgba(215,38,61,.22);outl
 #fin{padding:0;overflow:hidden;touch-action:none;pointer-events:none}
 #panneau{pointer-events:auto;position:absolute;left:calc(12px + var(--sg));right:calc(12px + var(--sd));bottom:calc(12px + var(--sb));
   max-height:64%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;
-  color:var(--encre);background:var(--neige);border-radius:16px;padding:18px 18px 12px;box-shadow:0 14px 34px rgba(5,9,30,.55)}
+  color:var(--encre);background:linear-gradient(rgba(247,250,255,0),var(--neige) 55%) bottom/100% 48px no-repeat local,
+    linear-gradient(rgba(20,31,90,0),rgba(20,31,90,.3)) bottom/100% 20px no-repeat scroll,var(--neige);
+  border-radius:16px;padding:18px 18px 12px;box-shadow:0 14px 34px rgba(5,9,30,.55)}
 #panneau.seul{max-width:440px;margin:auto;top:0;bottom:0;height:-webkit-fit-content;height:-moz-fit-content;height:fit-content;max-height:92%}
 #message{white-space:pre-line;font-size:16.5px;line-height:1.4;font-weight:550}
 #message .suite{visibility:hidden}
@@ -137,6 +139,18 @@ input:focus{border-color:var(--rouge);outline:3px solid rgba(215,38,61,.22);outl
 .grille{display:grid;grid-template-columns:1fr 1fr;grid-gap:13px 11px;margin-top:14px}
 .grille .bouton{font-size:18px;min-height:48px}
 .signature{text-align:center;font-size:14px;font-weight:600;margin-top:15px}
+
+/* ---------- Téléphone debout avec peu de hauteur (barres du navigateur) ---------- */
+@media (orientation:portrait) and (max-width:520px) and (max-height:760px){
+  #panneau{max-height:67%;padding:13px 16px 9px}
+  #message{font-size:15px;line-height:1.33}
+  #bilan{margin-top:9px;padding-top:9px}
+  #scoreFin{font-size:34px}
+  #titreFin{font-size:20px}
+  .grille{margin-top:10px;grid-gap:10px}
+  .grille .bouton{min-height:42px;font-size:17px;padding-top:4px;padding-bottom:4px}
+  .signature{margin-top:11px;font-size:13px}
+}
 
 /* ---------- Téléphone couché et petits écrans ---------- */
 @media (orientation:landscape) and (max-height:620px){
@@ -1437,10 +1451,11 @@ function montrerMessage() {
   var j = joueur(), s = fr(messageCadeau(j ? j.prenom : 'toi'));
   $('message').hidden = false; $('bilan').hidden = true; $('panneau').className = ''; $('panneau').scrollTop = 0; $('fin').hidden = false;
   frappe = { l: Array.from(s), n: 0, t: 0, score: boite.score }; annoncer(s);
-  if (doux) finirFrappe(); else afficherFrappe();
+  if (doux) finirFrappe(true); else afficherFrappe();
 }
 function afficherFrappe() { $('dit').textContent = frappe.l.slice(0, frappe.n).join(''); $('suite').textContent = frappe.l.slice(frappe.n).join(''); }
-function finirFrappe() { if (!frappe) return; var f = frappe; f.n = f.l.length; afficherFrappe(); frappe = null; montrerBilan(f.score, false, false); }
+// saute : texte affiché d'un coup, donc pas encore lu ; on reste au début au lieu de descendre vers les boutons
+function finirFrappe(saute) { if (!frappe) return; var f = frappe; f.n = f.l.length; afficherFrappe(); frappe = null; montrerBilan(f.score, false, false, saute); }
 function majFrappe(dt) {
   if (!frappe) return; frappe.t -= dt; var ajout = 0;
   while (frappe.t <= 0 && frappe.n < frappe.l.length) { var c = frappe.l[frappe.n++]; ajout++; frappe.t += c === '\n' ? .36 : /[.!:]/.test(c) ? .17 : c === ',' ? .08 : .027; }
@@ -1453,7 +1468,7 @@ function majFrappe(dt) {
 var TITRES = [[0, 'Stagiaire du Père Noël'], [300, 'Apprenti dompteur de mouton'], [700, 'Livreur certifié'], [1200, 'Pilote de ligne Dakar\u00a0– Pôle\u00a0Nord'], [1800, 'Ministre des Cadeaux'], [2600, 'Directeur général du Pôle\u00a0Nord']];
 function titrePour(s) { return TITRES.filter(function (t) { return s >= t[0]; }).pop()[1]; }
 function lienJeu() { return /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[)/.test(location.hostname) ? location.origin + location.pathname.replace(/index\.html$/, '') : document.querySelector('link[rel=canonical]').href; }
-function montrerBilan(score, sansFin, record) {
+function montrerBilan(score, sansFin, record, duDebut) {
   $('fin').hidden = false; $('bilan').hidden = false; var p = $('panneau'); p.className = sansFin ? 'seul' : ''; $('message').hidden = !!sansFin;
   var s = $('scoreFin'); s.textContent = score; var u = document.createElement('small'); u.textContent = 'points'; s.appendChild(u);
   $('titreFin').textContent = sansFin ? (record ? fr('Nouveau record ! Ladoum demande une augmentation.') : 'Ladoum pose un préavis de grève.') : titrePour(score);
@@ -1462,6 +1477,7 @@ function montrerBilan(score, sansFin, record) {
   $('bCopier').textContent = 'Copier le lien';
   annoncer('Score : ' + score + ' points. ' + $('titreFin').textContent);
   if (sansFin) { jeu = null; changer('fin'); }
+  else if (duDebut) p.scrollTop = 0;
   else if (p.scrollHeight > p.clientHeight + 4) { try { p.scrollTo({ top: p.scrollHeight, behavior: doux ? 'auto' : 'smooth' }); } catch (e) { p.scrollTop = p.scrollHeight; } }
 }
 
@@ -1491,8 +1507,8 @@ toile.addEventListener('pointerdown', function (e) {
   else if (etat === 'cadeau') toucherScene();
 });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { window.addEventListener(n, function (e) { lever('p' + e.pointerId); }); });
-$('panneau').addEventListener('click', function (e) { if (frappe && !e.target.closest('a,button')) finirFrappe(); });
-function toucherScene() { if (boite && boite.phase === 'tape') taperBoite(); else if (frappe && frappe.n > 12) finirFrappe(); }
+$('panneau').addEventListener('click', function (e) { if (frappe && frappe.n > 45 && !e.target.closest('a,button')) finirFrappe(true); });
+function toucherScene() { if (boite && boite.phase === 'tape') taperBoite(); else if (frappe && frappe.n > 45) finirFrappe(true); }
 
 window.addEventListener('keydown', function (e) {
   var saisie = e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName), bouton = e.target && /^(BUTTON|A)$/.test(e.target.tagName);
