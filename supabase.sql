@@ -24,10 +24,14 @@ create table if not exists public.cadeaux (
   ouvert_le timestamptz,
 
   constraint cadeaux_prenom_longueur check (char_length(prenom) between 2 and 30),
-  constraint cadeaux_score_bornes    check (score between 0 and 9999),
+  constraint cadeaux_score_bornes    check (score between 0 and 99999),
   constraint cadeaux_statut_connu    check (statut in ('inscrit', 'partie_finie', 'cadeau_ouvert')),
   constraint cadeaux_ouvert_coherent check ((statut = 'cadeau_ouvert') = (ouvert_le is not null))
 );
+
+-- Met à jour la limite de score si la table existait déjà.
+alter table public.cadeaux drop constraint if exists cadeaux_score_bornes;
+alter table public.cadeaux add  constraint cadeaux_score_bornes check (score between 0 and 99999);
 
 create index if not exists cadeaux_cree_le_idx on public.cadeaux (cree_le desc);
 
@@ -170,7 +174,7 @@ as $$
 declare
   v_statut text;
 begin
-  if p_id is null or p_score is null or p_score not between 0 and 9999 then
+  if p_id is null or p_score is null or p_score not between 0 and 99999 then
     raise exception 'Score invalide' using errcode = 'PT422';
   end if;
 

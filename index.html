@@ -309,6 +309,7 @@ function uuid() {
 /* =====================================================================
    2. Mémoire de l'appareil
    ===================================================================== */
+var SCORE_MAX = 99999;                     // même limite que dans supabase.sql
 var CLE_MEMOIRE = 'ladoum.v1', CLE_SIMULEE = 'ladoum.base-simulee';
 function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } }
 function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch (e) { return false; } }
@@ -348,7 +349,7 @@ var memoire = (function () {
     var j = js[k];
     if (!j || typeof j.prenom !== 'string' || verifierPrenom(j.prenom) || !UUID_OK.test(j.id)) return;
     propre.joueurs[cleJoueur(j.prenom)] = {
-      id: j.id, prenom: j.prenom, score: borne(j.score | 0, 0, 9999),
+      id: j.id, prenom: j.prenom, score: borne(j.score | 0, 0, SCORE_MAX),
       statut: RANG.hasOwnProperty(j.statut) ? j.statut : 'inscrit',
       srv: RANG.hasOwnProperty(j.srv) ? j.srv : null,
       srvScore: typeof j.srvScore === 'number' ? j.srvScore : -1, rejete: j.rejete === true
@@ -385,7 +386,7 @@ var Envoi = (function () {
 
   /* Un joueur essayé en démo n'est jamais envoyé plus tard à la vraie base : on repart d'une page blanche. */
   var base = mode === 'reel' ? url : 'demo';
-  if (mode !== 'bloque' && memoire.base !== base) { memoire.base = base; memoire.joueurs = {}; memoire.actuel = null; sauver(); }
+  if (mode !== 'bloque' && memoire.base !== base) { memoire.base = base; memoire.joueurs = {}; memoire.actuel = null; memoire.record = 0; sauver(); }
 
   /* --- base simulée : mêmes règles que supabase.sql --- */
   function simuler(fn, p) {
@@ -482,7 +483,7 @@ function choisirJoueur(prenom) {
 function avancer(statut, score) {          // le statut ne recule jamais
   var j = joueur(); if (!j) return;
   if (RANG[statut] > RANG[j.statut]) j.statut = statut;
-  if (typeof score === 'number') { j.score = Math.max(j.score, borne(Math.round(score), 0, 9999)); Envoi.rejouer(j); }
+  if (typeof score === 'number') { j.score = Math.max(j.score, borne(Math.round(score), 0, SCORE_MAX)); Envoi.rejouer(j); }
   sauver(); Envoi.synchroniser();
 }
 
@@ -1310,7 +1311,8 @@ function finirPartie() {
   avancer('partie_finie', jeu.score); $('bPause').hidden = true; $('temps').hidden = true;
 }
 function finirSansFin() {
-  var s = jeu.score, record = s > memoire.record; if (record) { memoire.record = s; sauver(); }
+  var s = jeu.score, j = joueur(), record = s > (j ? j.score : memoire.record);   // un seul meilleur score, tous modes confondus
+  memoire.record = Math.max(memoire.record, s); avancer('partie_finie', s);
   Son.couper(); taire(); montrerBilan(s, true, record);
 }
 
@@ -1475,7 +1477,8 @@ function montrerBilan(score, sansFin, record, duDebut) {
   $('fin').hidden = false; $('bilan').hidden = false; var p = $('panneau'); p.className = sansFin ? 'seul' : ''; $('message').hidden = !!sansFin;
   var s = $('scoreFin'); s.textContent = score; var u = document.createElement('small'); u.textContent = 'points'; s.appendChild(u);
   $('titreFin').textContent = sansFin ? (record ? fr('Nouveau record ! Ladoum demande une augmentation.') : 'Ladoum pose un préavis de grève.') : titrePour(score);
-  $('recordFin').textContent = sansFin || memoire.record ? fr('Record sans fin : ') + memoire.record : '';
+  var j = joueur(), top = j ? j.score : 0;
+  $('recordFin').textContent = sansFin || top > score ? fr('Ton meilleur score : ') + top : '';
   $('bWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent('🎁 Ladoum, le mouton volant, m\'a livré mon cadeau de Noël ! ' + (sansFin ? 'J\'ai marqué ' + score + ' points en mode sans fin.' : 'Mon score : ' + score + ' points. Mon titre : « ' + titrePour(score) + ' ».') + '\nTon cadeau t\'attend aussi : ' + lienJeu());
   $('bCopier').textContent = 'Copier le lien';
   annoncer('Score : ' + score + ' points. ' + $('titreFin').textContent);
@@ -1638,6 +1641,11 @@ if (requeteDoux) { var surDoux = function () { doux = requeteDoux.matches; semer
 
 iconeSon(); preparerAccueil(); mesurerSurete(); redimensionner(true);
 if (document.fonts && document.fonts.load) document.fonts.load('20px Lilita').then(function () { construire(); }, function () {});
+/* Avant, le record « Sans fin » restait sur l'appareil. S'il n'y a qu'un joueur ici, c'est le sien : on l'envoie. */
+(function () {
+  var c = Object.keys(memoire.joueurs), j = c.length === 1 ? memoire.joueurs[c[0]] : null;
+  if (j && j.statut === 'cadeau_ouvert' && memoire.record > j.score) { j.score = borne(memoire.record, 0, SCORE_MAX); sauver(); }
+})();
 Envoi.synchroniser();
 requestAnimationFrame(boucleJeu);
 /* fin du jeu */
